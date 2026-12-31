@@ -1047,6 +1047,46 @@ body.demo main::before {
 .cpad .z {
   grid-column: span 2
 }
+/* #53 Planning (from the prototype) */
+.sbc { background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--r) + 4px); padding: 12px 14px; margin-top: 12px }
+.sbtop { display: flex; justify-content: space-between; gap: 12px }
+.sbtop > div { min-width: 0 }
+.sbtop.stk { flex-direction: column; gap: 10px }
+.sbtop.stk .sbtr { text-align: left }
+.sbtr { text-align: right }
+.sbbig { font-size: 23px; font-weight: 600; line-height: 1.15; white-space: nowrap }
+.sbok { color: var(--acc) }
+.sbinp { display: flex; align-items: baseline; gap: 4px; border-bottom: 2px dashed var(--line) }
+.sbinp span { font-size: 15px; color: var(--mut) }
+.sbinp input { font: inherit; color: inherit; background: transparent; border: 0; outline: 0; width: 9ch; min-width: 0; padding: 0; border-radius: 0 }
+.sbinp:focus-within { border-bottom-color: var(--acc) }
+.sbsortrow { display: flex; gap: 10px; align-items: center; margin-top: 12px }
+.sbsortrow .chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; margin: 0 }
+.sbsortrow .chips button { min-height: 44px; white-space: nowrap }
+.sbtab { padding: 6px 10px }
+.sbt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: center; min-height: 46px; border-bottom: 1px solid var(--line); font-size: 14px }
+.sbt:last-child { border-bottom: 0 }
+button.sbt { width: 100%; text-align: left; padding: 0; border-radius: 0 }
+.sbt.selrow { background: color-mix(in srgb, var(--acc) 12%, var(--card)); box-shadow: inset 3px 0 0 var(--acc); margin: 0 -10px; padding: 0 10px; width: calc(100% + 20px) }
+.sbth { color: var(--mut); font-size: 12px; min-height: 34px }
+.sbtl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sbcell { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; text-align: right }
+.sbcell b { font-weight: 500; white-space: nowrap }
+.sbtot { min-height: 52px }
+.sbtot .sbtl { font-weight: 600 }
+.sbtot b { font-weight: 700 }
+.sbem { color: var(--mut) }
+.sbdock { position: fixed; left: 0; right: 0; margin: 0 auto; max-width: 460px; box-sizing: border-box; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); background: var(--card); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 10px 16px 12px; box-shadow: 0 -8px 24px rgba(0, 0, 0, .14); z-index: 5 }
+.sbdock .pad { gap: 6px }
+.sbdock .pad button { height: 42px }
+.sbdock .amtrow .amt { font-size: 34px }
+.sbdock .amtrow .amt small { font-size: 16px }
+.sbdock .amtrow { margin: 2px 0 8px }
+.sbdh { display: flex; gap: 8px; align-items: center; margin-bottom: 4px }
+.plnm { flex: 1; min-width: 0; font: inherit; font-weight: 600; background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; color: var(--ink); padding: 6px 0; outline: 0 }
+.plx { border: 0; background: none; color: var(--bad); min-height: 44px; padding: 0 6px; font: inherit; font-size: 13px }
+.pad.plcal { grid-template-columns: repeat(4, 1fr) }
+.plop { color: var(--acc); font-weight: 600 }
 .cdc { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin: 12px 0 }
 .cdc .cx { font-size: 20px; color: var(--mut); min-height: 26px; word-break: break-all }
 .cdc .cres { font-size: 40px; font-weight: 600; min-height: 48px; white-space: nowrap; overflow: hidden }
@@ -4600,6 +4640,7 @@ const csvQ = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; //
 const csv = () => 'date,type,category,amount,note,payment\n' + live().sort((a, b) => a.date.localeCompare(b.date)).map(t => [t.date, t.type, csvQ(t.cat), (t.amt / 100).toFixed(2), csvQ(t.note), csvQ(t.pay || '')].join(',')).join('\n');
 
 function render(keep) {
+  if (view === 'goalform') view = 'plan'; // #53: the goal form was only reachable from the old Plan tab
   if (!/^\d{4}-\d{2}$/.test(ym)) ym = curKey;
   seenInit();
   if (wnShown && view !== 'home') wnDone(); // leaving Home counts as seen
@@ -4919,6 +4960,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const a = b.dataset.a,
     v = b.dataset.v;
+  if (/^pl(sort|row|add|cancel|done|del|calc|k)$/.test(a)) { plAct(a, v, b); return }
   if (a === 'nav') { closeOverlays();
     closeAcc();
     detOpen = false;
@@ -5162,6 +5204,7 @@ document.addEventListener('click', e => {
     render(true) } else if (a === 'fcatmore') { fCatMore = !fCatMore;
     render(true) } else if (a === 'paym') { draft.pay = draft.pay === v ? '' : v;
     render(true) } else if (a === 'profile') { setProfile(v) } else if (a === 'resetdemo') { if (PROFILE === 'personal') return;
+    plForget();
     try { localStorage.removeItem(K('cashded'));
       localStorage.removeItem(K('cash')) } catch (e) {} cashInit();
     tx = [];
@@ -5556,6 +5599,9 @@ document.addEventListener('click', e => {
 
 /* ===== INPUT HANDLER ===== */
 document.addEventListener('input', e => {
+  if (e.target.id === 'plnow') plLive(e.target.value);
+  if (e.target.id === 'plnm') { const it = plItem(); if (it) { it.n = e.target.value;
+      plSave() } }
   if (e.target.id === 'grn') gdr.n = e.target.value;
   if (e.target.id === 'grp') gdr.p = e.target.value;
   if (e.target.id === 'itotal') { bd.itotal = e.target.value; const m = $('#isum'); if (m) m.textContent = instSum() }
@@ -6058,10 +6104,11 @@ function payChips() {
 let statsTab = 'overview',
   revShow = false;
 const DEMO_VER = 9;
-const APP_VER = 'v33'; // keep in step with sw.js cache ledger-vN and CHANGELOG[0]
+const APP_VER = 'v34'; // keep in step with sw.js cache ledger-vN and CHANGELOG[0]
 /* Changelog (#46): newest first, plain words, 1–5 bullets (most important first). Every release adds
  * its entry at the top; the What's new card reads CHANGELOG[0], so this is the one place to edit. */
 const CHANGELOG = [
+  { ver: 'v34', date: '2026-12-31', lines: ['Plan is now Planning: type what you have, list your bills and purchases, and see what is left.'] },
   { ver: 'v33', date: '2026-11-27', lines: ['Calculator has a Groceries tab: add items, tap one to fix it, use the total as the amount', 'Calculator looks refreshed'] },
   { ver: 'v32', date: '2026-11-26', lines: ['Add and Calculator now show Left this month, Bank and Cash'] },
   { ver: 'v31', date: '2026-11-17', card: false, lines: ['Your Google account email is no longer shown in the app'] },
@@ -6754,6 +6801,10 @@ function hashConnect() {
  * focused fields inside #detbody scroll into view. */
 document.addEventListener('visibilitychange', () => { if (document.hidden) closeOverlays() });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'clrin') e.preventDefault() });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && (e.target.id === 'plnow' || e.target.id === 'plnm')) { e.preventDefault();
+    e.target.blur() } });
+document.addEventListener('focusin', e => { if (e.target && e.target.id === 'plnow' && e.target.select) e.target.select() });
+document.addEventListener('focusout', e => { if (e.target && e.target.id === 'plnow' && view === 'plan') plCommit(e.target) });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'grp') { e.preventDefault(); const b = document.querySelector('[data-a="gadd"]'); if (b) b.click() } });
 
 function vvFit() { const w = document.getElementById('detsheet'); if (!w) return; const vv = window.visualViewport; if (!vv) { w.style.removeProperty('--vvh'); return } const kb = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
@@ -6932,7 +6983,8 @@ function clearData() {
 
 function clearLocalExtras() { try { localStorage.removeItem(K('bankcash'));
     localStorage.removeItem(K('cashded'));
-    localStorage.removeItem(K('paymethods')) } catch (e) {} pmEd = null; if (draft.pay && !payList([]).includes(draft.pay) && !draft.edit) draft.pay = '' }
+    localStorage.removeItem(K('paymethods')) } catch (e) {} plForget();
+  pmEd = null; if (draft.pay && !payList([]).includes(draft.pay) && !draft.edit) draft.pay = '' }
 
 function wipeAll() {
   clearLocalExtras();
@@ -7002,88 +7054,167 @@ async function connectFlow(url, token) {
 /* ===== PLAN TAB ===== */
 function bLim(c, inc) { const b = budgets[c]; if (!b) return 0; return b.pct != null ? Math.round(b.pct / 100 * inc) : (b.rm || 0) }
 
+// #53 Planning: a device-only scratch list. Reads/writes only K('plan.sb'); never synced, backed up or sent to the Sheet.
+let plC = { k: '', v: null },
+  plSel = null, // id of the item open in the dock
+  plCalc = false, // dock shows the inline calculator
+  plEx = '', // calculator expression
+  plFresh = false, // next keypad press replaces the amount
+  plSnap = null, // {n, p} when the dock opened (Cancel restores it)
+  plNew = false; // the open item was just added (Cancel removes it)
+
+function plEmpty() { return { avail: 0, sort: { by: 'p', dir: -1 }, nid: 1, items: [] } }
+
+function plGet() { const k = K('plan.sb'); if (plC.k !== k) { let v = null; try { v = JSON.parse(localStorage.getItem(k)) } catch (e) {}
+    const ok = v && typeof v === 'object' && Array.isArray(v.items);
+    plC = { k: k, v: ok ? v : plEmpty() };
+    const p = plC.v; if (!Number.isSafeInteger(p.avail) || p.avail < 0) p.avail = 0; if (!p.sort || (p.sort.by !== 'p' && p.sort.by !== 'n') || (p.sort.dir !== 1 && p.sort.dir !== -1)) p.sort = { by: 'p', dir: -1 };
+    p.items = p.items.filter(i => i && Number.isSafeInteger(i.id)).map(i => ({ id: i.id, n: String(i.n == null ? '' : i.n), p: Number.isSafeInteger(i.p) && i.p >= 0 ? i.p : 0 }));
+    p.nid = Math.max(Number.isSafeInteger(p.nid) ? p.nid : 1, ...p.items.map(i => i.id + 1), 1);
+    plSel = null; plCalc = false } return plC.v }
+
+function plSave() { try { localStorage.setItem(plC.k, JSON.stringify(plC.v)) } catch (e) {} }
+
+function plForget() { try { localStorage.removeItem(K('plan.sb')) } catch (e) {} plC = { k: '', v: null };
+  plSel = null;
+  plCalc = false }
+
+const plSum = () => plGet().items.reduce((t, i) => t + i.p, 0);
+const plItem = () => plGet().items.find(i => i.id === plSel);
+
+function plSorted() { const L = plGet(),
+    o = L.sort; return L.items.slice().sort((x, y) => { const a = o.by === 'n' ? x.n.toLowerCase() : x.p,
+      b = o.by === 'n' ? y.n.toLowerCase() : y.p; return (a < b ? -1 : a > b ? 1 : 0) * o.dir || x.id - y.id }) }
+
+// typed text → cents (commas allowed, max 2 decimals, not negative); null = invalid
+function plCents(t) { t = String(t).replace(/[,\s]/g, ''); if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)) return null; const q = t.split('.'),
+    c = (+q[0] || 0) * 100 + Math.round(+((q[1] || '') + '00').slice(0, 2)); return Number.isSafeInteger(c) ? c : null }
+
+function plEval() { const r = calc(plEx); return r === null ? null : Math.max(0, Math.round(r * 100)) }
+
+function plFs(t) { const n = t.length; return n <= 11 ? 23 : n <= 15 ? 20 : 16 }
+
+function plTop() { const L = plGet(),
+    tot = plSum(),
+    left = L.avail - tot,
+    at = fmt(L.avail / 100),
+    lt = 'RM ' + fmt(left / 100),
+    stk = Math.max(lt.length, at.length + 3) > 12;
+  return '<div class="sbc sbtop' + (stk ? ' stk' : '') + '" id="pltop"><div><div class="lbl">Available</div><div class="sbbig sbinp" style="font-size:' + plFs(at) + 'px"><span>RM</span><input id="plnow" maxlength="14" style="width:' + (at.length + 1) + 'ch" inputmode="decimal" autocomplete="off" value="' + at + '" aria-label="Available amount, tap to type your own number"></div><div class="lbl" style="font-size:11px;margin-top:2px">Tap to type your own number</div></div>' +
+    '<div class="sbtr"><div class="lbl">Left over</div><div class="sbbig' + (left < 0 ? '' : ' sbok') + '" id="plleft" style="font-size:' + plFs(lt.slice(3)) + 'px' + (left < 0 ? ';color:var(--bad)' : '') + '">' + lt + '</div><div class="lbl" style="font-size:11px;margin-top:2px">Planned ' + fmt(tot / 100) + '</div></div></div>' }
+
+function plDock() {
+  const it = plItem(); if (!it) return '';
+  const keys = plCalc ? ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '⌫', '+'] : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'],
+    ico = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>';
+  return '<div class="sbdock" role="dialog" aria-label="Edit item"><div class="sbdh"><input class="plnm" id="plnm" value="' + esc(it.n) + '" aria-label="Item name" autocomplete="off"><button class="plx" data-a="pldel">Delete</button></div>' +
+    '<div class="amtrow">' + (plCalc ? '<p class="amt"><small>RM</small><span style="font-size:24px">' + esc(plEx || '0') + '</span></p>' : '<p class="amt"><small>RM</small><span id="plamt">' + fmt(it.p / 100) + '</span></p>') + '<button class="sec calcb" data-a="plcalc">' + ico + (plCalc ? 'Keypad' : 'Calc') + '</button></div>' +
+    '<div class="pad' + (plCalc ? ' plcal' : '') + '">' + keys.map(k => '<button data-a="plk" data-v="' + k + '"' + ('÷×−+'.includes(k) ? ' class="plop"' : '') + ' aria-label="' + (k === '⌫' ? 'Backspace' : k === '00' ? 'Double zero' : k) + '">' + k + '</button>').join('') + '</div>' +
+    (plCalc ? '<button class="sec" style="width:100%;margin-top:6px;justify-content:center" data-a="plk" data-v="=">= use result</button>' : '') +
+    '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px"><button class="sec" style="justify-content:center;min-height:48px;border-color:var(--line);color:var(--mut)" data-a="plcancel">Cancel</button><button class="pri" style="margin:0" data-a="pldone">Done</button></div></div>';
+}
+
 function planView() {
-  const a = inM(ym),
-    inc = sum(a, 'income'),
-    exp = sum(a, 'expense'),
-    by = {};
-  a.filter(t => t.type === 'expense').forEach(t => by[t.cat] = (by[t.cat] || 0) + t.amt);
-  const pm = planMode === 'pct' && inc > 0,
-    tb = CATS.expense.reduce((s, c) => s + bLim(c, inc), 0),
-    pv = c => pm ? (c / inc * 100).toFixed(1) + '%' : fmt(c / 100);
-  const t = today(),
-    nk = t.slice(0, 7),
-    d = +t.slice(8),
-    D = dim(nk);
-  const ACC = { budgets: ['#0B8F7A', 1], plans: ['#D98A2B', 1], forecast: ['#4A7BD0', 0], goals: ['#8A6FD1', 0], repeat: ['#7A8A84', 0] };
-  const acc = (id, title, sm, body, pr, bad) => { const o = id === 'plans' ? planOpen : !!accOpen[id]; return '<section class="sxs pacc" data-acc="' + id + '"><h2 class="sxh"><button class="sxb" data-a="acc" data-v="' + id + '" aria-expanded="' + o + '" aria-controls="pacc-' + id + '"><span class="sxt"><span class="sxn">' + title + '</span><span class="sxsum">' + sm + '</span></span>' + CHEV + '</button></h2>' + (id === 'budgets' && pr != null ? '<span class="paccbar" aria-hidden="true"><i style="width:' + pr + '%' + (bad ? ';background:var(--bad)' : '') + '"></i></span>' : '') + (o ? '<div class="sxbody accb" id="pacc-' + id + '">' + body + '</div>' : '') + '</section>' };
-  // budgets
-  let bb = '<div class="seg" style="margin-bottom:10px"><button data-a="pm" data-v="rm" aria-pressed="' + (planMode === 'rm') + '">RM</button><button data-a="pm" data-v="pct" aria-pressed="' + (planMode === 'pct') + '">% of income</button></div>';
-  const pu = c => pm ? pv(c) : 'RM ' + pv(c),
-    prevBy = {};
-  inM(shift(ym, -1)).filter(t => t.type === 'expense').forEach(t => prevBy[t.cat] = (prevBy[t.cat] || 0) + t.amt);
-  const bcats = CATS.expense.filter(c => bLim(c, inc) > 0),
-    sb = bcats.reduce((s, c) => s + (by[c] || 0), 0),
-    bl = tb - sb;
-  bb += tb ? '<div class="bsum"><div class="rw"><span>Spent in budgeted categories</span><span>' + pu(sb) + ' / ' + pv(tb) + '</span></div><div class="bar"><i style="width:' + Math.min(100, Math.round(sb / tb * 100)) + '%' + (bl < 0 ? ';background:var(--bad)' : '') + '"></i></div><p class="lbl" style="margin:4px 0 0">' + (bl >= 0 ? pu(bl) + ' left' : 'Over by ' + pu(-bl)) + (inc ? ', ' + (inc >= tb ? pu(inc - tb) + ' of income not budgeted' : 'budgets exceed income by ' + pu(tb - inc)) : '') + '</p></div>' : '<p class="lbl" style="margin:0 0 6px">Tap a category to set a monthly limit.</p>';
-  if (planMode === 'pct' && !inc) bb += '<p class="lbl" style="margin:0 0 6px">Log income to see percentages. Showing RM for now.</p>';
-  bb += CATS.expense.map(c => {
-    const sp = by[c] || 0,
-      bg = bLim(c, inc),
-      over = bg > 0 && sp > bg,
-      pct = bg ? Math.min(100, Math.round(sp / bg * 100)) : 0,
-      open = editBud === c;
-    const st = bg ? (over ? 'Over by ' + pu(sp - bg) : pu(bg - sp) + ' left') : 'No limit. Tap to set';
-    let r = '<button class="brw" data-a="budedit" data-v="' + c + '" aria-expanded="' + open + '"><span class="rw" style="margin:0"><span><i class="dot" style="background:' + catCol(c) + '"></i>' + c + '</span><span>' + pu(sp) + (bg ? ' / ' + pv(bg) : '') + '</span></span>' + (bg ? '<span class="bar"><i style="width:' + pct + '%' + (over ? ';background:var(--bad)' : '') + '"></i></span>' : '') + '<span class="' + (over ? 'bad' : 'lbl') + '">' + st + '</span></button>';
-    if (open) {
-      const cur = bg ? (pm ? Math.round(bg / inc * 1000) / 10 : Math.round(bg) / 100) : '',
-        pr = prevBy[c] || 0;
-      r += '<div class="bedit"><label class="lbl" for="budin">Monthly limit for ' + c + ' (' + (pm ? '% of income' : 'RM') + ')</label><input id="budin" type="number" inputmode="decimal" min="0" step="any" value="' + cur + '" placeholder="' + (pm ? 'e.g. 15' : 'e.g. 300') + '"><button class="pri" data-a="budsave">Save limit</button><div class="bact">' + (pr ? '<button class="sec" data-a="budlast" data-v="' + (pm ? Math.round(pr / inc * 1000) / 10 : Math.round(pr) / 100) + '">Last month: ' + pu(pr) + '</button>' : '') + (bg ? '<button class="sec" data-a="budclear">Remove</button>' : '') + '<button class="sec" data-a="budcancel">Cancel</button></div></div>';
-    }
-    return r;
-  }).join('');
-  // forecast
-  let fc = null,
-    fb = '<p class="lbl">Forecast works for the current month (' + mlabel(nk) + ').</p>';
-  if (ym === nk) {
-    const bs = a.filter(x => x.type === 'expense' && x.cat === 'Bills').reduce((s, x) => s + x.amt, 0),
-      run = (exp - bs) / d,
-      left = D - d,
-      unpaid = bills.filter(b => inBill(b, nk) && !b.paid[nk]).reduce((s, b) => s + b.amt, 0),
-      proj = exp + unpaid + run * left;
-    fc = { pb: inc - proj, safe: (inc - exp - unpaid) / (left + 1) };
-    const row = (l, v, bad) => '<div class="rw fr"><span>' + l + '</span><span class="' + (bad ? 'bad' : '') + '">RM ' + fmt(v / 100) + '</span></div>';
-    fb = row('Spent so far', exp) + row('Unpaid bills', unpaid) + row('Daily average, excluding bills', run) + row('Projected spend', proj) + row('Projected balance', fc.pb, fc.pb < 0) + row('Safe to spend per day', fc.safe, fc.safe < 0) + '<p class="lbl" style="margin-top:6px">Assumes your daily spending continues at its current pace and income stays at what you have received so far.</p>';
-  }
-  // planned purchases
-  const mp = plans.filter(x => x.m === ym),
-    pTot = mp.reduce((s, x) => s + x.amt, 0),
-    pOpen = mp.filter(x => !x.done).reduce((s, x) => s + x.amt, 0),
-    after = inc - exp - pOpen;
-  let pb = '<div class="pform"><input id="pname" placeholder="What do you plan to buy?" aria-label="Item" value="' + esc(pd.name) + '"><div class="two2"><input id="pamt" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount (RM)" aria-label="Amount in RM" value="' + esc(pd.amt) + '"><select id="pcat" aria-label="Category">' + CATS.expense.map(c => '<option' + (pd.cat === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></div><p class="err" id="perr"></p><div class="bact"><button class="pri" data-a="padd" style="flex:1">' + (pd.id ? 'Save changes' : 'Add to plan') + '</button>' + (pd.id ? '<button class="sec" data-a="pcancel">Cancel</button>' : '') + '</div></div>';
-  if (mp.length) pb += '<div class="rw fr"><span>Planned in total</span><span>RM ' + fmt(pTot / 100) + '</span></div><div class="rw fr"><span>Still to buy</span><span>RM ' + fmt(pOpen / 100) + '</span></div>' + (inc ? '<div class="rw fr"><span>Left after planned</span><span class="' + (after < 0 ? 'bad' : 'pos') + '">' + (after < 0 ? '-' : '') + 'RM ' + fmt(Math.abs(after) / 100) + '</span></div>' : '');
-  const srt = mp.slice().sort((x, y) => (x.done ? 1 : 0) - (y.done ? 1 : 0) || plans.indexOf(y) - plans.indexOf(x)),
-    shown = planAll ? srt : srt.slice(0, 4);
-  pb += mp.length ? '<ul class="pl">' + shown.map(x => '<li><button class="lft2" data-a="pedit" data-id="' + x.id + '"><b' + (x.done ? ' class="dn"' : '') + '>' + esc(x.name) + '</b><span class="lbl cat" style="--cat:' + catCol(x.cat) + '">' + x.cat + '</span></button><span' + (x.done ? ' class="dn"' : '') + '>' + fmt(x.amt / 100) + '</span><button class="sec sm" data-a="pdone" data-id="' + x.id + '">' + (x.done ? 'Undo' : 'Bought') + '</button><button data-a="pdel" data-id="' + x.id + '" aria-label="Remove">×</button></li>').join('') + '</ul>' : emptyBox('Nothing planned this month', 'Add things you plan to buy so safe to spend counts them.', 'pfocus', 'Plan a purchase');
-  if (srt.length > 4) pb += '<button class="sec" style="width:100%;margin-top:8px" data-a="pall">' + (planAll ? 'Show less' : 'Show all ' + srt.length) + '</button>';
-  // goals
-  let gb = goals.length ? '<div class="bact" style="margin-bottom:8px"><button class="sec" data-a="newgoal">Add goal</button></div>' : '';
-  gb += goals.length ? goals.map(g => {
-    const pct = Math.min(100, Math.round(g.saved / g.target * 100));
-    let need = '';
-    if (g.by && g.saved < g.target) { const [y, m] = g.by.split('-').map(Number), [cy, cm] = nk.split('-').map(Number), ml = Math.max(1, (y - cy) * 12 + (m - cm) + 1);
-      need = 'needs RM ' + fmt((g.target - g.saved) / 100 / ml) + ' a month until ' + mlabel(g.by) }
-    return '<div class="cr"><div class="rw"><span>' + esc(g.name) + '</span><span>' + fmt(g.saved / 100) + ' of ' + fmt(g.target / 100) + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><p class="lbl" style="margin:4px 0 6px">' + pct + '%' + (need ? ', ' + need : '') + '</p><div class="bact"><input class="bi" type="number" inputmode="decimal" min="0" step="1" id="ga' + g.id + '" placeholder="Amount" aria-label="Amount to add"><button class="sec" data-a="gadd" data-id="' + g.id + '">Add</button><button class="sec" data-a="editgoal" data-id="' + g.id + '">Edit</button></div></div>';
-  }).join('') : emptyBox('Start a savings goal', 'Set a target, like an emergency fund or a holiday.', 'newgoal', 'Add a goal');
-  // repeating
-  const rb = recur.length ? recur.map(r => '<div class="rw fr"><span>' + esc(r.note || r.cat) + ' <span class="lbl">on day ' + r.day + '</span></span><span>' + (r.type === 'income' ? '+' : '−') + fmt(r.amt / 100) + ' <button class="sec" style="padding:2px 10px;font-size:13px" data-a="stoprec" data-id="' + r.rid + '">Stop</button></span></div>').join('') : '<p class="lbl">Tick “Repeat every month” when adding an entry, like salary or a subscription.</p>';
-  let h = monthBar() + '<h1 class="ttl" style="margin-top:14px">Plan</h1>' + payCard() + '<div class="paccs">';
-  h += acc('plans', 'Planned purchases', mp.length ? mp.length + ' · RM ' + fmt(pTot / 100) : 'None yet', pb, pTot ? Math.round((pTot - pOpen) / pTot * 100) : null, false);
-  h += acc('budgets', 'Budgets', tb ? pu(tb) + ' budgeted' : 'Not set', bb, tb ? Math.min(100, Math.round(sb / tb * 100)) : null, sb > tb);
-  h += acc('forecast', 'Month-end forecast', fc ? 'Projected balance ' + (fc.pb < 0 ? '-' : '') + 'RM ' + fmt(Math.abs(fc.pb) / 100) : 'Current month only', fb);
-  h += acc('goals', 'Savings goals', goals.length ? goals.length + (goals.length === 1 ? ' goal' : ' goals') : 'None yet', gb);
-  h += acc('repeat', 'Repeating entries', recur.length ? recur.length + ' repeating' : 'None', rb);
-  return h + '</div>';
+  const L = plGet(),
+    o = L.sort,
+    ch = (k, l) => { const on = o.by === k; return '<button data-a="plsort" data-v="' + k + '" aria-pressed="' + on + '">' + l + (on ? (o.dir < 0 ? (k === 'n' ? ' Z–A' : ' ▾') : (k === 'n' ? ' A–Z' : ' ▴')) : '') + '</button>' };
+  if (plSel != null && !plItem()) plSel = null;
+  return '<h1 class="ttl" style="margin-top:14px">Planning</h1>' + plTop() +
+    '<div class="sbsortrow"><span class="lbl">Sort</span><div class="chips">' + ch('p', 'Amount') + ch('n', 'Name') + '</div></div>' +
+    '<div class="sbc sbtab" style="margin-top:10px"><div class="sbt sbth"><span class="sbtl">' + L.items.length + (L.items.length === 1 ? ' item' : ' items') + '</span><span style="text-align:right">Plan</span></div>' +
+    (L.items.length ? plSorted().map(i => '<button class="sbt' + (plSel === i.id ? ' selrow' : '') + '" data-a="plrow" data-id="' + i.id + '"><span class="sbtl">' + esc(i.n) + '</span><span class="sbcell"><b>' + fmt(i.p / 100) + '</b></span></button>').join('') : '<div class="sbt sbem"><span class="sbtl">No items yet</span><span></span></div>') +
+    '<div class="sbt sbtot"><span class="sbtl">Total</span><span class="sbcell"><b>' + fmt(plSum() / 100) + '</b></span></div></div>' +
+    '<button class="sec" style="width:100%;margin-top:10px" data-a="pladd">+ Add item</button>' +
+    '<div style="height:' + (plSel != null ? 360 : 20) + 'px"></div>' + plDock();
+}
+
+// Available typed live: only the Left over card text changes (no re-render, keeps focus).
+function plLive(t) { const c = plCents(t); if (c === null) return; const L = plGet(),
+    left = c - plSum(),
+    lt = 'RM ' + fmt(left / 100),
+    e = document.getElementById('plleft'); if (!e) return;
+  e.textContent = lt;
+  e.className = 'sbbig' + (left < 0 ? '' : ' sbok');
+  e.style.color = left < 0 ? 'var(--bad)' : '';
+  e.style.fontSize = plFs(lt.slice(3)) + 'px' }
+
+// Enter / blur: save, then redraw only the top card (a full redraw here would swallow the tap that caused the blur).
+function plCommit(el) { const c = plCents(el.value),
+    L = plGet(); if (c !== null && c !== L.avail) { L.avail = c;
+    plSave() } const t = document.getElementById('pltop'); if (t) t.outerHTML = plTop() }
+
+function plOpen(it, isNew) { plSel = it.id;
+  plSnap = { n: it.n, p: it.p };
+  plNew = !!isNew;
+  plCalc = false;
+  plEx = '';
+  plFresh = true }
+
+function plClose() { plSel = null;
+  plCalc = false;
+  plEx = '';
+  plNew = false;
+  plSnap = null }
+
+function plAct(a, v, b) { // all Planning buttons (data-a pl*)
+  const L = plGet();
+  if (a === 'plsort') { L.sort = L.sort.by === v ? { by: v, dir: -L.sort.dir } : { by: v, dir: v === 'n' ? 1 : -1 };
+    plSave();
+    render(true); return }
+  if (a === 'plrow') { const it = L.items.find(i => i.id === +b.dataset.id); if (!it) return;
+    plOpen(it, false);
+    render(true); return }
+  if (a === 'pladd') { const it = { id: L.nid++, n: 'New item', p: 0 };
+    L.items.push(it);
+    plSave();
+    plOpen(it, true);
+    render(true); const m = document.getElementById('plnm'); if (m) { m.focus();
+      m.select() } return }
+  const it = plItem(); if (!it) { plClose();
+    render(true); return }
+  if (a === 'plcancel') { if (plNew) L.items = L.items.filter(i => i.id !== it.id);
+    else if (plSnap) { it.n = plSnap.n;
+      it.p = plSnap.p }
+    plSave();
+    plClose();
+    render(true); return }
+  if (a === 'pldone') { if (plCalc) { const r = plEval(); if (r !== null) it.p = r }
+    plSave();
+    plClose();
+    render(true); return }
+  if (a === 'pldel') { const ix = L.items.indexOf(it),
+      gone = it;
+    L.items.splice(ix, 1);
+    plSave();
+    plClose();
+    render(true);
+    toast('Item deleted', () => { const M = plGet(); if (M.items.some(i => i.id === gone.id)) return;
+      M.items.splice(Math.min(ix, M.items.length), 0, gone);
+      plSave();
+      render(true) }); return }
+  if (a === 'plcalc') { if (!plCalc) { plCalc = true;
+      plEx = it.p ? String(it.p / 100) : '';
+      plFresh = false } else { const r = plEval(); if (r !== null) it.p = r;
+      plCalc = false;
+      plFresh = false;
+      plSave() } render(true); return }
+  if (a === 'plk') {
+    if (!plCalc) { // banking-style keypad, same as Add: digits shift in from the right (cents)
+      let c = plFresh ? 0 : it.p;
+      if (plFresh && v === '⌫') c = it.p;
+      plFresh = false;
+      if (v === '⌫') c = Math.floor(c / 10);
+      else if (v === '00') { if (c * 100 <= 999999999) c *= 100 } else { const n = c * 10 + Number(v); if (n <= 999999999) c = n }
+      it.p = c;
+      plSave();
+      render(true); return }
+    if (v === '=') { const r = plEval(); if (r !== null) { it.p = r;
+        plEx = String(r / 100);
+        plSave() } render(true); return }
+    if (v === '⌫') plEx = plEx.slice(0, -1);
+    else if (plEx.length < 30) plEx += v;
+    const r = plEval(); if (r !== null) { it.p = r;
+      plSave() } render(true); return }
 }
 
 /* ===== PAYCHECK ===== */
@@ -7105,37 +7236,6 @@ function payLive(k) {
 
 function goalNeed(g, k) { if (!g.by || g.saved >= g.target) return 0; const [y, m] = g.by.split('-').map(Number), [cy, cm] = k.split('-').map(Number), ml = Math.max(1, (y - cy) * 12 + (m - cm) + 1); return Math.round((g.target - g.saved) / ml) }
 
-function payLines(k, p) {
-  const L = payLive(k),
-    out = [{ kind: 'bills', name: 'Bills due', amt: L.bills }, { kind: 'buy', name: 'Planned purchases', amt: L.buy }, { kind: 'budget', name: 'Budgets', amt: L.budget }];
-  let gi = 0;
-  (p.lines || []).forEach(l => { if (l.kind === 'goal') { const g = goals.find(x => x.id === l.id);
-      out.push({ kind: 'goal', name: g ? g.name : l.name, amt: l.amt | 0, gi: gi++ }) } else if (l.kind === 'own') out.push({ kind: 'own', name: l.name, amt: l.amt | 0 }) });
-  return out
-}
-
-function pcVar(l) { return l.kind === 'goal' ? (l.gi % 2 ? 'var(--pc-goal2)' : 'var(--pc-goal)') : 'var(--pc-' + l.kind + ')' }
-
-function payCard() {
-  const k = ym,
-    inc = monthInc(k),
-    p = payGet(k),
-    mn = new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
-  if (!p && !inc) return '<section class="payc" aria-label="Paycheck"><div class="payh"><b>Paycheck</b><span class="lbl paym">' + esc(mn) + '</span></div><p class="lbl paytx">No income yet this month. Add your pay to plan where it goes.</p><button class="sec payb" data-a="nav" data-v="add" data-t="income">Add income</button></section>';
-  if (!p) return '<section class="payc" aria-label="Paycheck"><div class="payh"><b>Paycheck</b><span class="lbl paym">' + esc(mn) + '</span></div><p class="paybig">RM ' + fmt(inc / 100) + '</p><p class="lbl paysub">received this month · not planned yet</p><p class="lbl paytx">Decide where it goes: bills, purchases, budgets, goals. See what is left to spend freely.</p><button class="pri payb" data-a="payplan" data-v="' + k + '">Plan this paycheck</button></section>';
-  const ls = payLines(k, p).filter(l => l.amt > 0),
-    asg = ls.reduce((s, l) => s + l.amt, 0),
-    free = p.inc - asg,
-    tot = Math.max(p.inc, asg, 1),
-    more = inc - (p.got == null ? p.inc : p.got);
-  return '<section class="payc" aria-label="Paycheck plan"><div class="payh"><b>Paycheck plan</b><span class="lbl paym">' + esc(mn) + '</span></div>' +
-    '<p class="lbl" style="margin:0">RM ' + fmt(p.inc / 100) + ' received · RM ' + fmt(asg / 100) + ' assigned</p>' +
-    '<div class="pcbar" role="img" aria-label="Plan split: ' + esc(ls.map(l => l.name + ' RM ' + fmt(l.amt / 100)).join(', ') + (free > 0 ? ', free RM ' + fmt(free / 100) : '')) + '">' + ls.map(l => '<i style="flex:' + l.amt + ';background:' + pcVar(l) + '"></i>').join('') + (free > 0 ? '<i class="pcfree" style="flex:' + free + '"></i>' : '') + '</div>' +
-    '<div class="pcleg">' + ls.map(l => '<div class="pcrow"><i style="background:' + pcVar(l) + '"></i><span>' + esc(l.name) + '</span><b>' + fmt(l.amt / 100) + '</b></div>').join('') +
-    '<div class="pcrow pctot"><i class="pcfree"></i><span>' + (free < 0 ? 'Over by' : 'Free to spend') + '</span><b class="' + (free < 0 ? 'pcbad' : 'pcok') + '">' + fmt(Math.abs(free) / 100) + '</b></div></div>' +
-    (more > 0 ? '<div class="pcmore"><span>RM ' + fmt(more / 100) + ' more income received since this plan</span><button class="sec" data-a="payplan" data-v="' + k + '" data-u="1">Update</button></div>' : '') +
-    '<button class="sec payb" data-a="payplan" data-v="' + k + '">Edit plan</button></section>';
-}
 let pp = null,
   payPrompt = null;
 
